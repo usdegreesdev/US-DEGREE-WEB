@@ -46,8 +46,6 @@ export default function ProfileDashboard({ authUser }: ProfileDashboardProps) {
   const {
     profile,
     isProfileLoading,
-    savedCollegesView,
-    setSavedCollegesView,
     isEditProfileOpen,
     setIsEditProfileOpen,
     isChangePasswordOpen,
@@ -130,10 +128,7 @@ export default function ProfileDashboard({ authUser }: ProfileDashboardProps) {
       <div>
         <Row gutter={[24, 24]} align="stretch">
           <Col xs={24} xl={12}>
-            <SavedCollegesSection
-              view={savedCollegesView}
-              onViewChange={setSavedCollegesView}
-            />
+            <SavedCollegesSection />
           </Col>
           <Col xs={24} xl={12}>
             <AppliedListSection />
