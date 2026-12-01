@@ -81,7 +81,7 @@ nginx receives visits to `launch.usdegrees.com` and passes them to the app on po
 ```bash
 git checkout production
 git pull origin production
-git merge test            # or the branch your lead approved
+git merge test           
 git push origin production
 ```
 
@@ -111,8 +111,8 @@ It takes a few minutes. The site may be slow for a minute or two while it builds
 **Step 4: Read the last lines of the output.**
 
 - It printed the live commit and exited normally: the deploy worked. Go to Step 5.
-- It said it **rolled back**: your new code is not live, and the old version is still running. Copy the output and send it to your lead.
-- It said the **rollback also failed** or the **site is likely down**: tell your lead **immediately**.
+- It said it **rolled back**: your new code is not live, and the old version is still running. 
+- It said the **rollback also failed** or the **site is likely down**: check **immediately**.
 
 **Step 5: Check the live site.**
 
@@ -149,7 +149,7 @@ pm2 restart usdegrees-web                    # restart without rebuilding
 | Problem | What to do |
 |---------|------------|
 | Site still shows the old version | Did you push to `production` **and** run the script? Hard-refresh the page (Ctrl+Shift+R). |
-| Script says "local changes" | Someone edited files on the server. Don't delete them. Run `git status`, then ask your lead. |
+| Script says "local changes" | Someone edited files on the server. Don't delete them. Run `git status`. |
 | Build fails on the server | Run `npm run build` on your machine. Fix the error, push again, and re-run the script. |
 | A new `NEXT_PUBLIC_*` setting doesn't work | These are baked in at build time. Ask your lead to add it to `.env.production` on the server, then re-run the script. |
 
