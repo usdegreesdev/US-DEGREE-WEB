@@ -89,7 +89,7 @@ async function clickThroughToGenerate(colleges: College[]) {
   return user;
 }
 
-const ALIGNMENT_TITLE = "Your comparison is different from your profile";
+const ALIGNMENT_TITLE = "Your comparison is different from your profile preferences";
 
 beforeEach(() => {
   fetchProfile.mockReset();

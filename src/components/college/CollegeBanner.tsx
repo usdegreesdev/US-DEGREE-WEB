@@ -33,8 +33,9 @@ export default function CollegeBanner({ unitid, name }: CollegeBannerProps) {
     );
   }
 
-  // R2 banners are wide (~2.9:1) while the container ranges from ~1.5:1
-  // (mobile) to ~5:1 (desktop), so cover would crop them. Show the whole image
+  // R2 banners are wide (~2.9:1). On desktop (md+) the image fills the full
+  // width (cover, cropping a little top/bottom). On narrow screens (~1.5:1)
+  // cover would cut off most of the width, so there we show the whole image
   // (contain) over a blurred copy of itself so there are no empty bars.
   return (
     <>
@@ -45,7 +46,7 @@ export default function CollegeBanner({ unitid, name }: CollegeBannerProps) {
         fill
         sizes="100vw"
         unoptimized
-        className="object-cover scale-110 blur-xl"
+        className="object-cover scale-110 blur-xl md:hidden"
       />
       <Image
         src={remote}
@@ -54,7 +55,7 @@ export default function CollegeBanner({ unitid, name }: CollegeBannerProps) {
         priority
         sizes="100vw"
         unoptimized
-        className="object-contain"
+        className="object-contain md:object-cover md:object-center"
         onError={() => setFailedSrc(remote)}
       />
     </>
