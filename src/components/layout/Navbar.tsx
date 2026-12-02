@@ -9,6 +9,7 @@ import { useEmailVerification } from "@/hooks/useEmailVerification";
 import { useLoginModal } from "@/hooks/useLoginModal";
 import { useFitLoginRedirect } from "@/hooks/useFitLoginRedirect";
 import { useSaveLoginRedirect } from "@/hooks/useSaveLoginRedirect";
+import { useReportLoginRedirect } from "@/hooks/useReportLoginRedirect";
 
 import LoginModal from "../auth/LoginModal";
 import MobileNavDock from "./MobileNavDock";
@@ -40,6 +41,7 @@ const Navbar = () => {
 
   useFitLoginRedirect(user);
   useSaveLoginRedirect(user);
+  useReportLoginRedirect(user);
 
   const handleSignOut = async () => {
     await logout();

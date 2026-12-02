@@ -9,6 +9,10 @@ import ProfileDashboard from "@/components/userprofile/ProfileDashboard";
 import BackToTopButton from "@/components/search/BackToTopButton";
 import { useAuth } from "@/context/AuthContext";
 import { useScrollPastThreshold } from "@/hooks/useScrollPastThreshold";
+import {
+  reportIdFromLocation,
+  writeReportLoginIntent,
+} from "@/lib/reportLoginIntent";
 
 const BACK_TO_TOP_THRESHOLD = 400;
 
@@ -19,9 +23,18 @@ export default function ProfilePage() {
 
   // Protected route: bounce unauthenticated visitors back home (login is a
   // modal triggered from the navbar, so there is no dedicated /login route).
+  // A report deep link (/profile?report=…, from the "report is ready" email)
+  // goes to login instead, and comes back here afterwards.
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/");
+      if (reportIdFromLocation()) {
+        writeReportLoginIntent(
+          window.location.pathname + window.location.search + window.location.hash,
+        );
+        router.replace("/?login=1");
+      } else {
+        router.replace("/");
+      }
     }
   }, [loading, user, router]);
 

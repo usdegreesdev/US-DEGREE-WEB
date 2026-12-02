@@ -15,11 +15,17 @@ import {
 } from "@/lib/auth/api";
 import { toSafeHttpUrl } from "@/lib/url/httpUrl";
 import { consumeFreshReport } from "@/lib/freshReport";
+import { reportIdFromLocation } from "@/lib/reportLoginIntent";
 
 const PAGE_SIZE = 10;
 
 // How long a freshly generated report stays highlighted.
 const HIGHLIGHT_MS = 1000;
+// A report opened from the email link stays highlighted a little longer,
+// since the page has to scroll to it first.
+const DEEP_LINK_HIGHLIGHT_MS = 2500;
+// Upper bound on pages scanned to find a deep-linked report.
+const DEEP_LINK_MAX_PAGES = 20;
 
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
@@ -48,7 +54,7 @@ export default function MyReportsSection({
   isNewProfile = false,
 }: MyReportsSectionProps) {
   const router = useRouter();
-  const { open, toggle } = useCollapsible("reports_section", isNewProfile);
+  const { open, toggle, show } = useCollapsible("reports_section", isNewProfile);
   const [reports, setReports] = useState<ReportSummary[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -59,6 +65,16 @@ export default function MyReportsSection({
   const [emailingId, setEmailingId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // ?report=<id> from the email's "View in dashboard" link — resolved once.
+  const deepLinkId = useRef<string | null | undefined>(undefined);
+  // Row to scroll to once it renders (a ref: scrolling is a DOM side effect).
+  const scrollToId = useRef<string | null>(null);
+
+  const flash = (reportId: string, ms: number) => {
+    setHighlightId(reportId);
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => setHighlightId(null), ms);
+  };
 
   useEffect(
     () => () => {
@@ -72,6 +88,28 @@ export default function MyReportsSection({
       setLoading(true);
       setError(null);
       try {
+        if (deepLinkId.current === undefined) {
+          deepLinkId.current = reportIdFromLocation();
+        }
+        const linked = deepLinkId.current;
+        if (linked) {
+          // One-shot: find the page holding the linked report and show it.
+          deepLinkId.current = null;
+          show();
+          for (let p = 1; p <= DEEP_LINK_MAX_PAGES; p++) {
+            const data = await fetchReports(p, PAGE_SIZE);
+            if (data.reports.some((r) => r.reportId === linked)) {
+              setReports(data.reports);
+              setTotal(data.total);
+              if (p !== page) setPage(p);
+              flash(linked, DEEP_LINK_HIGHLIGHT_MS);
+              scrollToId.current = linked;
+              return;
+            }
+            if (!data.hasMore) break;
+          }
+          // Not found (deleted, or another account): fall through to page 1.
+        }
         const data = await fetchReports(page, PAGE_SIZE);
         setReports(data.reports);
         setTotal(data.total);
@@ -86,12 +124,7 @@ export default function MyReportsSection({
                 ? b
                 : a,
             );
-          setHighlightId(target.reportId);
-          if (highlightTimer.current) clearTimeout(highlightTimer.current);
-          highlightTimer.current = setTimeout(
-            () => setHighlightId(null),
-            HIGHLIGHT_MS,
-          );
+          flash(target.reportId, HIGHLIGHT_MS);
         }
       } catch (err) {
         console.error("Failed to load report history:", err);
@@ -100,7 +133,22 @@ export default function MyReportsSection({
         setLoading(false);
       }
     })();
+    // `show` is a fresh closure each render; only page/retry should refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, retryToken]);
+
+  // Bring the deep-linked row into view once it has rendered.
+  useEffect(() => {
+    const id = scrollToId.current;
+    if (!id || loading || !open) return;
+    const row = document.querySelector<HTMLElement>(
+      `#reports_section [data-row-key="${CSS.escape(id)}"]`,
+    );
+    if (row) {
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+      scrollToId.current = null;
+    }
+  }, [loading, open, reports]);
 
   // Signed download URLs expire in 10-15 minutes, so always fetch a fresh one
   // right before opening it rather than trusting whatever the list returned.

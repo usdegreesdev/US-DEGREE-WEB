@@ -30,7 +30,7 @@ export function useCollapsible(id: string, defaultOpen: boolean) {
     };
   }, [id]);
 
-  return { open, toggle: () => setChoice(!open) };
+  return { open, toggle: () => setChoice(!open), show: () => setChoice(true) };
 }
 
 /** Compact Expand / Collapse button for a Card header (`extra` slot). */
